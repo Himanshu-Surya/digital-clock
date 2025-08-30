@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Clock</title>
+  <style>
+    * {margin:0;padding:0;box-sizing:border-box;}
+    body {
+      font-family:'Segoe UI',sans-serif;
+      background:linear-gradient(135deg,#1a1a2e,#16213e,#600f40);
+      min-height:100vh;display:flex;justify-content:center;align-items:center;
+      color:#fff;overflow:hidden;transition:background 0.3s ease;
+    }
+    .container {
+      text-align:center;padding:2rem;
+      background:rgba(0,0,0,0.3);backdrop-filter:blur(10px);
+      border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,0.5);
+      border:1px solid rgba(255,255,255,0.1);position:relative;
+    }
+    .clock {
+      font-size:6rem;font-weight:700;margin-bottom:1rem;
+      text-shadow:0 0 20px rgba(77, 255, 0, 0.6),
+                  0 0 40px rgba(34, 0, 255, 0.916),
+                  0 0 60px rgba(0, 217, 255, 0.2);
+      letter-spacing:2px;transition:opacity 0.5s ease;
+    }
+    .clock.fade {opacity:0.4;}
+    .time-period {font-size:2rem;vertical-align:super;}
+    .date {font-size:1.5rem;margin-bottom:1rem;opacity:0.8;}
+    .greeting {font-size:1.3rem;margin-bottom:1rem;color:#00ffff;}
+    .digital-display {
+      background:rgba(0,0,0,0.2);padding:1.5rem 2rem;
+      border-radius:15px;border:2px solid rgba(0,255,255,0.2);
+      margin:1rem 0;position:relative;
+    }
+    .controls {margin-top:1rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+    button, select {
+      background:rgba(0,255,255,0.1);border:1px solid rgba(0,255,255,0.3);
+      color:#00ffff;padding:0.6rem 1rem;border-radius:20px;
+      cursor:pointer;transition:all 0.3s ease;
+    }
+    button:hover, select:hover {background:rgba(0,255,255,0.2);}
+    .theme-toggle {
+      position:absolute;top:1rem;right:1rem;
+      background:rgba(255,255,255,0.1);border:none;border-radius:50%;
+      width:40px;height:40px;cursor:pointer;
+    }
+    body.light-theme {
+      background:linear-gradient(135deg,#667eea,#764ba2);color:#333;
+    }
+    body.light-theme .clock {color:#2c3e50;text-shadow:none;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+
+    <div class="digital-display">
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="time-period" id="period"></div>
+      <div class="date" id="date">Loading date...</div>
+      <div class="greeting" id="greeting"></div>
+    </div>
+
+    <div class="controls">
+      <button onclick="toggleFormat()">Toggle 12/24h</button>
+      <button onclick="playChime()">Play Chime</button>
+      <select id="timezone" onchange="changeTimeZone(this.value)">
+        <option value="local">Local Time</option>
+        <option value="Asia/Kolkata">India (IST)</option>
+        <option value="America/New_York">New York (EST)</option>
+        <option value="Europe/London">London (GMT)</option>
+        <option value="Asia/Tokyo">Tokyo (JST)</option>
+      </select>
+    </div>
+  </div>
+
+  <script>
+    let is24HourFormat = JSON.parse(localStorage.getItem("format")) || false;
+    let currentZone = localStorage.getItem("zone") || "local";
+
+    function updateClock() {
+      const now = new Date();
+      let options = {
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+        hour12: !is24HourFormat
+      };
+      if (currentZone !== "local") options.timeZone = currentZone;
+
+      let timeString = new Intl.DateTimeFormat('en-US', options).format(now);
+      let [time, period] = timeString.split(" ");
+
+      const clock = document.getElementById("clock");
+      const periodEl = document.getElementById("period");
+      clock.classList.add("fade");
+      setTimeout(()=>clock.classList.remove("fade"),200);
+
+      clock.textContent = time;
+      periodEl.textContent = period || "";
+
+      const dateOptions = {weekday:'long',year:'numeric',month:'long',day:'numeric'};
+      document.getElementById("date").textContent = now.toLocaleDateString('en-US', dateOptions);
+
+      document.getElementById("greeting").textContent = getGreeting(now.getHours());
+
+      // auto chime
+      if (now.getMinutes()===0 && now.getSeconds()===0) playChime();
+    }
+
+    function getGreeting(hour){
+      if(hour<12) return "🌅 Good Morning!";
+      if(hour<18) return "🌞 Good Afternoon!";
+      return "🌙 Good Evening!";
+    }
+
+    function toggleFormat(){
+      is24HourFormat=!is24HourFormat;
+      localStorage.setItem("format",is24HourFormat);
+      updateClock();
+    }
+
+    function toggleTheme(){
+      document.body.classList.toggle("light-theme");
+      localStorage.setItem("theme",document.body.classList.contains("light-theme"));
+    }
+
+    function changeTimeZone(zone){
+      currentZone=zone;
+      localStorage.setItem("zone",zone);
+      updateClock();
+    }
+
+    function playChime(){
+      const audio=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA...");
+      audio.play();
+    }
+
+    window.onload=()=>{
+      if(JSON.parse(localStorage.getItem("theme"))) document.body.classList.add("light-theme");
+      document.getElementById("timezone").value=currentZone;
+      setInterval(updateClock,1000);
+      updateClock();
+    };
+  </script>
+</body>
+</html>
